@@ -26,6 +26,7 @@ html,body,#map{margin:0;padding:0;width:100%;height:100%;overflow:hidden;font-fa
 .leaflet-popup-content{max-height:330px;overflow:auto}
 .point-label{background:#fff;border:1px solid currentColor;border-radius:3px;padding:1px 3px;font-size:9px;line-height:11px;font-weight:bold;white-space:nowrap;box-shadow:0 1px 3px #0002;pointer-events:none;display:inline-block}
 .point-label.spLabel{color:red}.point-label.trLabel{color:#06f}
+.village-label{background:#ffffffed;border:1px solid #555;border-radius:3px;color:#222;font-size:10px;font-weight:bold;padding:2px 4px;box-shadow:0 1px 3px #0005;white-space:nowrap;}
 .receiver-label{background:#fff;border:1px solid #003f9e;border-radius:3px;color:#003f9e;padding:2px 4px;font-size:10px;line-height:12px;font-weight:bold;white-space:nowrap;box-shadow:0 1px 3px #0003;pointer-events:none}
 .per100-label{color:#fff!important;font-size:12px;line-height:12px;font-weight:bold;white-space:nowrap;background:transparent;border:0;padding:0;margin:0;box-shadow:none;pointer-events:none}
 .hazard-icon{width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:30px;background:#ffffffe6;border-radius:50%;border:2px solid #333;box-shadow:0 1px 4px #0006}
@@ -489,6 +490,33 @@ function projectLayerAvailable(key,block){
   return !!cfg&&cfg.blocks.includes(block);
 }
 
+function updateProjectLegend(key,data){
+  const cfg=projectLayerConfig[key];
+  const row=cfg?document.getElementById(cfg.row):null;
+  const symbol=row?row.querySelector('span'):null;
+  if(!symbol)return;
+  const features=data&&Array.isArray(data.features)?data.features:[];
+  const types=features
+    .map(f=>f&&f.geometry?f.geometry.type:null)
+    .filter(Boolean);
+  const pointOnly=types.length>0&&types.every(t=>t==='Point'||t==='MultiPoint');
+  if(pointOnly){
+    symbol.className='pt project-legend-point';
+    symbol.style.background=cfg.color;
+    symbol.style.border='1px solid '+cfg.color;
+    symbol.style.width='10px';
+    symbol.style.height='10px';
+    symbol.style.borderRadius='50%';
+  }else{
+    symbol.className='ln';
+    symbol.style.background=cfg.color;
+    symbol.style.border='0';
+    symbol.style.width='23px';
+    symbol.style.height='3px';
+    symbol.style.borderRadius='0';
+  }
+}
+
 function loadProjectLayer(key){
   const cfg=projectLayerConfig[key],group=projectLayers[key];
   if(!cfg||!group)return Promise.resolve();
@@ -501,21 +529,28 @@ function loadProjectLayer(key){
       return r.json();
     })
     .then(data=>{
+      updateProjectLegend(key,data);
+      const isVillage=key.startsWith('village');
       const geo=L.geoJSON(data,{
         pane:'thematicPane',
         style:feature=>{
           const geometryType=feature&&feature.geometry?feature.geometry.type:'';
+          const isPolygon=geometryType==='Polygon'||geometryType==='MultiPolygon';
           return {
             color:cfg.color,
             weight:geometryType==='LineString'||geometryType==='MultiLineString'?2.5:2,
             opacity:.95,
             fillColor:cfg.fillColor,
-            fillOpacity:.18
+            fillOpacity:isVillage&&isPolygon?0:.18
           };
         },
         pointToLayer:(feature,latlng)=>L.circleMarker(latlng,{
-          pane:'thematicPane',radius:5,color:cfg.color,weight:1.5,
-          fillColor:cfg.fillColor,fillOpacity:.9
+          pane:'thematicPane',
+          radius:5,
+          color:cfg.color,
+          weight:1.5,
+          fillColor:cfg.fillColor,
+          fillOpacity:.9
         }),
         onEachFeature:(feature,layer)=>{
           const props=feature.properties||{};
@@ -524,6 +559,19 @@ function loadProjectLayer(key){
             html+=`<tr><td>${esc(k)}</td><td>${esc(String(props[k]??''))}</td></tr>`;
           });
           layer.bindPopup(html+'</table>',{maxWidth:380});
+
+          if(isVillage){
+            const villageName=props.NAMOBJ;
+            const geometryType=feature.geometry?feature.geometry.type:'';
+            if(villageName!==undefined&&villageName!==null&&String(villageName).trim()!==''){
+              layer.bindTooltip(esc(String(villageName)),{
+                permanent:true,
+                direction:'center',
+                className:'village-label',
+                opacity:1
+              });
+            }
+          }
         }
       });
       geo.addTo(group);
