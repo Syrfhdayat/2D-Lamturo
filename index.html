@@ -92,9 +92,9 @@ html,body,#map{margin:0;padding:0;width:100%;height:100%;overflow:hidden;font-fa
             <label class="r" id="drilledOnRow"><input id="drilledOn" type="checkbox" onchange="toggleProjectLayer('drilled')"><span class="ln" style="background:#e53935"></span>Drilled</label>
             <label class="r" id="vibroOnRow"><input id="vibroOn" type="checkbox" onchange="toggleProjectLayer('vibro')"><span class="ln" style="background:#ff8c00"></span>Vibro</label>
             <label class="r" id="rrEastRow"><input id="rrEastOn" type="checkbox" onchange="toggleProjectLayer('rrEast')"><span class="ln" style="background:#7b2cbf"></span>RR</label>
-            <label class="r" id="villageEastRow"><input id="villageEastOn" type="checkbox" onchange="toggleProjectLayer('villageEast')"><span class="ln" style="background:#2e8b57"></span>Batas Desa</label>
-            <label class="r" id="villageCentralRow"><input id="villageCentralOn" type="checkbox" onchange="toggleProjectLayer('villageCentral')"><span class="ln" style="background:#2e8b57"></span>Batas Desa</label>
-            <label class="r" id="villageWestRow"><input id="villageWestOn" type="checkbox" onchange="toggleProjectLayer('villageWest')"><span class="ln" style="background:#2e8b57"></span>Batas Desa</label>
+            <label class="r" id="villageEastRow"><input id="villageEastOn" type="checkbox" onchange="toggleProjectLayer('villageEast')"><span class="ln" style="background:#ffd700"></span>Batas Desa</label>
+            <label class="r" id="villageCentralRow"><input id="villageCentralOn" type="checkbox" onchange="toggleProjectLayer('villageCentral')"><span class="ln" style="background:#ffd700"></span>Batas Desa</label>
+            <label class="r" id="villageWestRow"><input id="villageWestOn" type="checkbox" onchange="toggleProjectLayer('villageWest')"><span class="ln" style="background:#ffd700"></span>Batas Desa</label>
           </div>
         </div>
 
@@ -165,9 +165,9 @@ const projectLayerConfig={
   drilled:{name:'Drilled',file:'Drilled.geojson',color:'#e53935',fillColor:'#ef9a9a',blocks:['east'],checkbox:'drilledOn',row:'drilledOnRow'},
   vibro:{name:'Vibro',file:'Vibro.geojson',color:'#ff8c00',fillColor:'#ffd166',blocks:['east'],checkbox:'vibroOn',row:'vibroOnRow'},
   rrEast:{name:'RR',file:'RR_Blok_East.geojson',color:'#7b2cbf',fillColor:'#b388eb',blocks:['east','central','west'],checkbox:'rrEastOn',row:'rrEastRow'},
-  villageEast:{name:'Batas Desa',file:'Batas_Desa_Blok_East.geojson',color:'#2e8b57',fillColor:'#2e8b57',blocks:['east'],checkbox:'villageEastOn',row:'villageEastRow'},
-  villageCentral:{name:'Batas Desa',file:'Batas_Desa_Blok_Central.geojson',color:'#2e8b57',fillColor:'#2e8b57',blocks:['central'],checkbox:'villageCentralOn',row:'villageCentralRow'},
-  villageWest:{name:'Batas Desa',file:'Batas_Desa_Blok_West.geojson',color:'#2e8b57',fillColor:'#2e8b57',blocks:['west'],checkbox:'villageWestOn',row:'villageWestRow'}
+  villageEast:{name:'Batas Desa',file:'Batas_Desa_Blok_East.geojson',color:'#ffd700',fillColor:'#ffd700',blocks:['east'],checkbox:'villageEastOn',row:'villageEastRow'},
+  villageCentral:{name:'Batas Desa',file:'Batas_Desa_Blok_Central.geojson',color:'#ffd700',fillColor:'#ffd700',blocks:['central'],checkbox:'villageCentralOn',row:'villageCentralRow'},
+  villageWest:{name:'Batas Desa',file:'Batas_Desa_Blok_West.geojson',color:'#ffd700',fillColor:'#ffd700',blocks:['west'],checkbox:'villageWestOn',row:'villageWestRow'}
 };
 const projectLayers={};
 const projectLayerState={drilled:false,vibro:false,rrEast:false,villageEast:false,villageCentral:false,villageWest:false};
@@ -583,12 +583,17 @@ function loadProjectLayer(key){
           });
           layer.bindPopup(html+'</table>',{maxWidth:380});
 
-          // Tampilkan ID sebagai label pada setiap fitur Vibro bertipe titik.
-          if(isVibro&&feature.geometry&&['Point','MultiPoint'].includes(feature.geometry.type)){
-            const id=getProjectProperty(props,['ID','Id','id']);
-            if(id){
-              if(feature.geometry.type==='Point')addProjectTextLabel(group,layer.getLatLng(),id,cfg.color);
-              else if(layer.getLatLngs)layer.getLatLngs().forEach(ll=>addProjectTextLabel(group,ll,id,cfg.color));
+          // Tampilkan atribut field_1 sebagai label pada fitur Vibro.
+          if(isVibro&&feature.geometry){
+            const fieldValue=getProjectProperty(props,['field_1','FIELD_1','Field_1']);
+            if(fieldValue!==undefined&&fieldValue!==null&&String(fieldValue).trim()!==''){
+              if(feature.geometry.type==='Point'){
+                addProjectTextLabel(group,layer.getLatLng(),String(fieldValue),cfg.color);
+              }else if(feature.geometry.type==='MultiPoint'&&layer.getLatLngs){
+                layer.getLatLngs().forEach(ll=>addProjectTextLabel(group,ll,String(fieldValue),cfg.color));
+              }else if(layer.getBounds){
+                addProjectTextLabel(group,layer.getBounds().getCenter(),String(fieldValue),cfg.color);
+              }
             }
           }
 
