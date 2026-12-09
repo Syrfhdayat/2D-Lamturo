@@ -159,11 +159,11 @@ const hazardConfig={
   ular:{checkbox:'hazardUlar',file:'Ular.geojson',emoji:'🐍',name:'Ular'}
 };
 // Layer tambahan berbasis GeoJSON
-// Drilled, Vibro, dan RR Blok East hanya tersedia pada East Block. Batas desa mengikuti block masing-masing.
+// Drilled dan Vibro hanya tersedia pada East Block. RR tersedia pada ketiga block dengan sumber RR Blok East. Batas Desa menggunakan file sesuai block yang dipilih.
 const projectLayerConfig={
   drilled:{name:'Drilled',file:'Drilled.geojson',color:'#7b2cbf',fillColor:'#b388eb',blocks:['east'],checkbox:'drilledOn',row:'drilledOnRow'},
   vibro:{name:'Vibro',file:'Vibro.geojson',color:'#ff8c00',fillColor:'#ffd166',blocks:['east'],checkbox:'vibroOn',row:'vibroOnRow'},
-  rrEast:{name:'RR',file:'RR_Blok_East.geojson',color:'#00a6a6',fillColor:'#80cbc4',blocks:['east'],checkbox:'rrEastOn',row:'rrEastRow'},
+  rrEast:{name:'RR',file:'RR_Blok_East.geojson',color:'#00a6a6',fillColor:'#80cbc4',blocks:['east','central','west'],checkbox:'rrEastOn',row:'rrEastRow'},
   villageEast:{name:'Batas Desa',file:'Batas_Desa_Blok_East.geojson',color:'#e63946',fillColor:'#f4a6ad',blocks:['east'],checkbox:'villageEastOn',row:'villageEastRow'},
   villageCentral:{name:'Batas Desa',file:'Batas_Desa_Blok_Central.geojson',color:'#2a9d8f',fillColor:'#a8dadc',blocks:['central'],checkbox:'villageCentralOn',row:'villageCentralRow'},
   villageWest:{name:'Batas Desa',file:'Batas_Desa_Blok_West.geojson',color:'#457b9d',fillColor:'#a8c5d8',blocks:['west'],checkbox:'villageWestOn',row:'villageWestRow'}
