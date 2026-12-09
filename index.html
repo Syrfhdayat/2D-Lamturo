@@ -88,6 +88,12 @@ html,body,#map{margin:0;padding:0;width:100%;height:100%;overflow:hidden;font-fa
             <label class="r"><input id="trOn" type="checkbox" checked onchange="refreshCurrentPoints()"><span class="pt tr"></span><span id="trLayerName">East TRAS</span></label>
             <label class="r" id="per100OddRow"><input id="per100OddOn" type="checkbox" checked onchange="updateCurrentPer100Labels()"><span class="pt tr"></span>TRAS 100 Ganjil</label>
             <label class="r" id="per100EvenRow"><input id="per100EvenOn" type="checkbox" checked onchange="updateCurrentPer100Labels()"><span class="pt tr"></span>TRAS 100 Genap</label>
+            <label class="r" id="drilledOnRow"><input id="drilledOn" type="checkbox" onchange="toggleProjectLayer('drilled')"><span class="ln" style="background:#7b2cbf"></span>Drilled</label>
+            <label class="r" id="vibroOnRow"><input id="vibroOn" type="checkbox" onchange="toggleProjectLayer('vibro')"><span class="ln" style="background:#ff8c00"></span>Vibro</label>
+            <label class="r" id="rrEastRow"><input id="rrEastOn" type="checkbox" onchange="toggleProjectLayer('rrEast')"><span class="ln" style="background:#00a6a6"></span>RR</label>
+            <label class="r" id="villageEastRow"><input id="villageEastOn" type="checkbox" onchange="toggleProjectLayer('villageEast')"><span class="ln" style="background:#e63946"></span>Batas Desa</label>
+            <label class="r" id="villageCentralRow"><input id="villageCentralOn" type="checkbox" onchange="toggleProjectLayer('villageCentral')"><span class="ln" style="background:#2a9d8f"></span>Batas Desa</label>
+            <label class="r" id="villageWestRow"><input id="villageWestOn" type="checkbox" onchange="toggleProjectLayer('villageWest')"><span class="ln" style="background:#457b9d"></span>Batas Desa</label>
           </div>
         </div>
 
@@ -152,14 +158,28 @@ const hazardConfig={
   tambak:{checkbox:'hazardTambak',file:'Tambak.geojson',emoji:'🐟',name:'Tambak'},
   ular:{checkbox:'hazardUlar',file:'Ular.geojson',emoji:'🐍',name:'Ular'}
 };
+// Layer tambahan berbasis GeoJSON
+// Drilled, Vibro, dan RR Blok East hanya tersedia pada East Block. Batas desa mengikuti block masing-masing.
+const projectLayerConfig={
+  drilled:{name:'Drilled',file:'Drilled.geojson',color:'#7b2cbf',fillColor:'#b388eb',blocks:['east'],checkbox:'drilledOn',row:'drilledOnRow'},
+  vibro:{name:'Vibro',file:'Vibro.geojson',color:'#ff8c00',fillColor:'#ffd166',blocks:['east'],checkbox:'vibroOn',row:'vibroOnRow'},
+  rrEast:{name:'RR',file:'RR_Blok_East.geojson',color:'#00a6a6',fillColor:'#80cbc4',blocks:['east'],checkbox:'rrEastOn',row:'rrEastRow'},
+  villageEast:{name:'Batas Desa',file:'Batas_Desa_Blok_East.geojson',color:'#e63946',fillColor:'#f4a6ad',blocks:['east'],checkbox:'villageEastOn',row:'villageEastRow'},
+  villageCentral:{name:'Batas Desa',file:'Batas_Desa_Blok_Central.geojson',color:'#2a9d8f',fillColor:'#a8dadc',blocks:['central'],checkbox:'villageCentralOn',row:'villageCentralRow'},
+  villageWest:{name:'Batas Desa',file:'Batas_Desa_Blok_West.geojson',color:'#457b9d',fillColor:'#a8c5d8',blocks:['west'],checkbox:'villageWestOn',row:'villageWestRow'}
+};
+const projectLayers={};
+const projectLayerState={drilled:false,vibro:false,rrEast:false,villageEast:false,villageCentral:false,villageWest:false};
+let projectLayerPromises={};
+
 let hazardLayers={};
 
 function init(){
   map=L.map('map',{zoomControl:false,maxZoom:MAX_ZOOM,preferCanvas:true}).setView([-7.2,112.4],10);
   L.control.zoom({position:'bottomleft'}).addTo(map);
   map.on('mousemove',e=>document.getElementById('coords').textContent=`Lat: ${e.latlng.lat.toFixed(6)} | Lng: ${e.latlng.lng.toFixed(6)}`);
-  ['receiverPane','sourcePane','pointPane','receiverLabelPane','labelPane','hazardPane'].forEach(p=>map.createPane(p));
-  map.getPane('receiverPane').style.zIndex=410;map.getPane('sourcePane').style.zIndex=430;map.getPane('pointPane').style.zIndex=450;map.getPane('receiverLabelPane').style.zIndex=480;map.getPane('labelPane').style.zIndex=500;map.getPane('hazardPane').style.zIndex=520;
+  ['receiverPane','sourcePane','thematicPane','pointPane','receiverLabelPane','labelPane','hazardPane'].forEach(p=>map.createPane(p));
+  map.getPane('receiverPane').style.zIndex=410;map.getPane('sourcePane').style.zIndex=430;map.getPane('thematicPane').style.zIndex=440;map.getPane('pointPane').style.zIndex=450;map.getPane('receiverLabelPane').style.zIndex=480;map.getPane('labelPane').style.zIndex=500;map.getPane('hazardPane').style.zIndex=520;
 
   sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:MAX_ZOOM,maxNativeZoom:18,attribution:'Tiles © Esri'}).addTo(map);
   road=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:MAX_ZOOM,attribution:'© OpenStreetMap contributors'});
@@ -169,6 +189,7 @@ function init(){
 
   Object.keys(blockConfig).forEach(k=>blocks[k]=createBlockObject(k));
   Object.keys(hazardConfig).forEach(k=>hazardLayers[k]=L.layerGroup());
+  Object.keys(projectLayerConfig).forEach(k=>projectLayers[k]=L.layerGroup());
   loadAllBlockLines();
 
   map.on('moveend zoomend',()=>{
@@ -394,6 +415,7 @@ async function selectBlock(key){
   document.getElementById('spLayerName').textContent=`${blockConfig[key].name} SP`;
   document.getElementById('trLayerName').textContent=`${blockConfig[key].name} TRAS`;
   updateLayerCheckboxes(key);
+  updateProjectLayerCheckboxes(key);
   const hazardSection=document.getElementById('hazardSection');
   if(key==='east'){hazardSection.style.display='block';updateHazardCheckboxes();}
   else{
@@ -408,6 +430,7 @@ async function selectBlock(key){
     [b.source,b.receiver,b.spL,b.trL,b.spLabels,b.trLabels,b.receiverLabels,b.per100OddLabels,b.per100EvenLabels].forEach(layer=>map.removeLayer(layer));
   });
 
+  refreshProjectLayersForBlock(key);
   const b=blocks[key],state=layerState[key];
   if(state.src)b.source.addTo(map);if(state.rec)b.receiver.addTo(map);
   await loadBlockPointsData(key);
@@ -459,6 +482,97 @@ function updateCurrentPer100Labels(){
   if(!currentBlock)return;
   const s=layerState[currentBlock];s.per100Odd=document.getElementById('per100OddOn').checked;s.per100Even=document.getElementById('per100EvenOn').checked;
   updatePer100Labels(currentBlock);
+}
+
+function projectLayerAvailable(key,block){
+  const cfg=projectLayerConfig[key];
+  return !!cfg&&cfg.blocks.includes(block);
+}
+
+function loadProjectLayer(key){
+  const cfg=projectLayerConfig[key],group=projectLayers[key];
+  if(!cfg||!group)return Promise.resolve();
+  if(group._loaded)return Promise.resolve();
+  if(projectLayerPromises[key])return projectLayerPromises[key];
+
+  projectLayerPromises[key]=fetch(cfg.file,{cache:'no-cache'})
+    .then(r=>{
+      if(!r.ok)throw new Error(`GeoJSON tidak ditemukan: ${cfg.file} (${r.status})`);
+      return r.json();
+    })
+    .then(data=>{
+      const geo=L.geoJSON(data,{
+        pane:'thematicPane',
+        style:feature=>{
+          const geometryType=feature&&feature.geometry?feature.geometry.type:'';
+          return {
+            color:cfg.color,
+            weight:geometryType==='LineString'||geometryType==='MultiLineString'?2.5:2,
+            opacity:.95,
+            fillColor:cfg.fillColor,
+            fillOpacity:.18
+          };
+        },
+        pointToLayer:(feature,latlng)=>L.circleMarker(latlng,{
+          pane:'thematicPane',radius:5,color:cfg.color,weight:1.5,
+          fillColor:cfg.fillColor,fillOpacity:.9
+        }),
+        onEachFeature:(feature,layer)=>{
+          const props=feature.properties||{};
+          let html=`<b>${esc(cfg.name)}</b><table class="at">`;
+          Object.keys(props).forEach(k=>{
+            html+=`<tr><td>${esc(k)}</td><td>${esc(String(props[k]??''))}</td></tr>`;
+          });
+          layer.bindPopup(html+'</table>',{maxWidth:380});
+        }
+      });
+      geo.addTo(group);
+      group._loaded=true;
+    })
+    .catch(e=>console.warn(`Gagal memuat ${cfg.name}:`,e))
+    .finally(()=>{projectLayerPromises[key]=null;});
+  return projectLayerPromises[key];
+}
+
+function updateProjectLayerCheckboxes(block){
+  Object.keys(projectLayerConfig).forEach(key=>{
+    const checkbox=document.getElementById(projectLayerConfig[key].checkbox);
+    const row=document.getElementById(projectLayerConfig[key].row);
+    if(row)row.style.display=projectLayerAvailable(key,block)?'flex':'none';
+    if(checkbox){
+      checkbox.checked=projectLayerState[key];
+      checkbox.disabled=!projectLayerAvailable(key,block);
+    }
+  });
+}
+
+function refreshProjectLayersForBlock(block){
+  Object.keys(projectLayers).forEach(key=>{
+    const group=projectLayers[key];
+    map.removeLayer(group);
+    if(projectLayerAvailable(key,block)&&projectLayerState[key]){
+      loadProjectLayer(key).then(()=>{
+        if(currentBlock===block&&projectLayerAvailable(key,block)&&projectLayerState[key]){
+          group.addTo(map);
+        }
+      });
+    }
+  });
+}
+
+function toggleProjectLayer(key){
+  if(!currentBlock||!projectLayerAvailable(key,currentBlock))return;
+  const checkbox=document.getElementById(projectLayerConfig[key].checkbox);
+  if(!checkbox)return;
+  projectLayerState[key]=checkbox.checked;
+  const group=projectLayers[key];
+  if(checkbox.checked){
+    loadProjectLayer(key).then(()=>{
+      if(currentBlock&&projectLayerAvailable(key,currentBlock)&&projectLayerState[key])group.addTo(map);
+    });
+  }else{
+    map.removeLayer(group);
+  }
 }
 
 function loadHazard(key){
