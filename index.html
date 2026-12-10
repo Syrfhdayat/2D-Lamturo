@@ -90,6 +90,8 @@ html,body,#map{margin:0;padding:0;width:100%;height:100%;overflow:hidden;font-fa
             <label class="r" id="per100OddRow"><input id="per100OddOn" type="checkbox" checked onchange="updateCurrentPer100Labels()"><span class="pt tr"></span>TRAS 100 Ganjil</label>
             <label class="r" id="per100EvenRow"><input id="per100EvenOn" type="checkbox" checked onchange="updateCurrentPer100Labels()"><span class="pt tr"></span>TRAS 100 Genap</label>
             <label class="r" id="drilledOnRow"><input id="drilledOn" type="checkbox" onchange="toggleProjectLayer('drilled')"><span class="ln" style="background:#e53935"></span>Drilled</label>
+            <label class="r" id="drilledCentralOnRow"><input id="drilledCentralOn" type="checkbox" onchange="toggleProjectLayer('drilledCentral')"><span class="ln" style="background:#e53935"></span>Drilled</label>
+            <label class="r" id="drilledWestOnRow"><input id="drilledWestOn" type="checkbox" onchange="toggleProjectLayer('drilledWest')"><span class="ln" style="background:#e53935"></span>Drilled</label>
             <label class="r" id="vibroOnRow"><input id="vibroOn" type="checkbox" onchange="toggleProjectLayer('vibro')"><span class="ln" style="background:#ff8c00"></span>Vibro</label>
             <label class="r" id="rrEastRow"><input id="rrEastOn" type="checkbox" onchange="toggleProjectLayer('rrEast')"><span class="ln" style="background:#7b2cbf"></span>RR</label>
             <label class="r" id="villageEastRow"><input id="villageEastOn" type="checkbox" onchange="toggleProjectLayer('villageEast')"><span class="ln" style="background:#ffd700"></span>Batas Desa</label>
@@ -163,9 +165,11 @@ const hazardConfig={
   ular:{checkbox:'hazardUlar',file:'Ular.geojson',emoji:'🐍',name:'Ular'}
 };
 // Layer tambahan berbasis GeoJSON
-// Drilled dan Vibro hanya tersedia pada East Block. RR tersedia pada ketiga block dengan sumber RR Blok East. Batas Desa menggunakan file sesuai block yang dipilih.
+// Drilled menggunakan sumber GeoJSON yang sama pada ketiga block. Vibro hanya tersedia pada East Block. RR tersedia pada ketiga block dengan sumber RR Blok East. Batas Desa menggunakan file sesuai block yang dipilih.
 const projectLayerConfig={
   drilled:{name:'Drilled',file:'Drilled.geojson',color:'#e53935',fillColor:'#ef9a9a',blocks:['east'],checkbox:'drilledOn',row:'drilledOnRow'},
+  drilledCentral:{name:'Drilled',file:'Drilled.geojson',color:'#e53935',fillColor:'#ef9a9a',blocks:['central'],checkbox:'drilledCentralOn',row:'drilledCentralOnRow'},
+  drilledWest:{name:'Drilled',file:'Drilled.geojson',color:'#e53935',fillColor:'#ef9a9a',blocks:['west'],checkbox:'drilledWestOn',row:'drilledWestOnRow'},
   vibro:{name:'Vibro',file:'Vibro.geojson',color:'#ff8c00',fillColor:'#ffd166',blocks:['east'],checkbox:'vibroOn',row:'vibroOnRow'},
   rrEast:{name:'RR',file:'RR_Blok_East.geojson',color:'#7b2cbf',fillColor:'#b388eb',blocks:['east','central','west'],checkbox:'rrEastOn',row:'rrEastRow'},
   villageEast:{name:'Batas Desa',file:'Batas_Desa_Blok_East.geojson',color:'#ffd700',fillColor:'#ffd700',blocks:['east'],checkbox:'villageEastOn',row:'villageEastRow'},
@@ -176,7 +180,7 @@ const projectLayerConfig={
   doorWest:{name:'Door to Door',file:'Door_to_Door_West.geojson',color:'#00bcd4',fillColor:'#80deea',blocks:['west'],checkbox:'doorWestOn',row:'doorWestRow'}
 };
 const projectLayers={};
-const projectLayerState={drilled:false,vibro:false,rrEast:false,villageEast:false,villageCentral:false,villageWest:false,doorEast:false,doorCentral:false,doorWest:false};
+const projectLayerState={drilled:false,drilledCentral:false,drilledWest:false,vibro:false,rrEast:false,villageEast:false,villageCentral:false,villageWest:false,doorEast:false,doorCentral:false,doorWest:false};
 let projectLayerPromises={};
 
 let hazardLayers={};
