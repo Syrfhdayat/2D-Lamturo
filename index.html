@@ -95,6 +95,9 @@ html,body,#map{margin:0;padding:0;width:100%;height:100%;overflow:hidden;font-fa
             <label class="r" id="villageEastRow"><input id="villageEastOn" type="checkbox" onchange="toggleProjectLayer('villageEast')"><span class="ln" style="background:#ffd700"></span>Batas Desa</label>
             <label class="r" id="villageCentralRow"><input id="villageCentralOn" type="checkbox" onchange="toggleProjectLayer('villageCentral')"><span class="ln" style="background:#ffd700"></span>Batas Desa</label>
             <label class="r" id="villageWestRow"><input id="villageWestOn" type="checkbox" onchange="toggleProjectLayer('villageWest')"><span class="ln" style="background:#ffd700"></span>Batas Desa</label>
+            <label class="r" id="doorEastRow"><input id="doorEastOn" type="checkbox" onchange="toggleProjectLayer('doorEast')"><span class="ln" style="background:#00bcd4"></span>Door to Door</label>
+            <label class="r" id="doorCentralRow"><input id="doorCentralOn" type="checkbox" onchange="toggleProjectLayer('doorCentral')"><span class="ln" style="background:#00bcd4"></span>Door to Door</label>
+            <label class="r" id="doorWestRow"><input id="doorWestOn" type="checkbox" onchange="toggleProjectLayer('doorWest')"><span class="ln" style="background:#00bcd4"></span>Door to Door</label>
           </div>
         </div>
 
@@ -167,10 +170,13 @@ const projectLayerConfig={
   rrEast:{name:'RR',file:'RR_Blok_East.geojson',color:'#7b2cbf',fillColor:'#b388eb',blocks:['east','central','west'],checkbox:'rrEastOn',row:'rrEastRow'},
   villageEast:{name:'Batas Desa',file:'Batas_Desa_Blok_East.geojson',color:'#ffd700',fillColor:'#ffd700',blocks:['east'],checkbox:'villageEastOn',row:'villageEastRow'},
   villageCentral:{name:'Batas Desa',file:'Batas_Desa_Blok_Central.geojson',color:'#ffd700',fillColor:'#ffd700',blocks:['central'],checkbox:'villageCentralOn',row:'villageCentralRow'},
-  villageWest:{name:'Batas Desa',file:'Batas_Desa_Blok_West.geojson',color:'#ffd700',fillColor:'#ffd700',blocks:['west'],checkbox:'villageWestOn',row:'villageWestRow'}
+  villageWest:{name:'Batas Desa',file:'Batas_Desa_Blok_West.geojson',color:'#ffd700',fillColor:'#ffd700',blocks:['west'],checkbox:'villageWestOn',row:'villageWestRow'},
+  doorEast:{name:'Door to Door',file:'Door_to_Door_East.geojson',color:'#00bcd4',fillColor:'#80deea',blocks:['east'],checkbox:'doorEastOn',row:'doorEastRow'},
+  doorCentral:{name:'Door to Door',file:'Door_to_Door_Central.geojson',color:'#00bcd4',fillColor:'#80deea',blocks:['central'],checkbox:'doorCentralOn',row:'doorCentralRow'},
+  doorWest:{name:'Door to Door',file:'Door_to_Door_West.geojson',color:'#00bcd4',fillColor:'#80deea',blocks:['west'],checkbox:'doorWestOn',row:'doorWestRow'}
 };
 const projectLayers={};
-const projectLayerState={drilled:false,vibro:false,rrEast:false,villageEast:false,villageCentral:false,villageWest:false};
+const projectLayerState={drilled:false,vibro:false,rrEast:false,villageEast:false,villageCentral:false,villageWest:false,doorEast:false,doorCentral:false,doorWest:false};
 let projectLayerPromises={};
 
 let hazardLayers={};
